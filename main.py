@@ -3,9 +3,26 @@ import requests
 from flask import Flask, request
 
 TOKEN = os.environ["BOT_TOKEN"]
-URL = os.environ["RENDER_EXTERNAL_URL"]
+API = f"https://api.telegram.org/bot{TOKEN}/"
 
 app = Flask(__name__)
+
+def send_menu(chat_id):
+    keyboard = {
+        "keyboard": [
+            ["🏰 معلومات الحساب", "⚔️ الجيش"],
+            ["🪙 جمع الموارد", "🪖 تدريب الجنود"],
+            ["🏗️ تطوير المباني", "🤝 التبرع للحلف"],
+            ["🎁 المكافآت", "📋 المهام اليومية"]
+        ],
+        "resize_keyboard": True
+    }
+
+    requests.post(API + "sendMessage", json={
+        "chat_id": chat_id,
+        "text": "🤖 مرحباً بك في بوت الفاتحون\nاختر العملية:",
+        "reply_markup": keyboard
+    })
 
 @app.route("/")
 def home():
@@ -13,26 +30,26 @@ def home():
 
 @app.route("/webhook", methods=["POST"])
 def webhook():
-    data = request.get_json()
+    data = request.get_json() or {}
 
     if "message" in data:
-        chat_id = data["message"]["chat"]["id"]
-        message = data["message"].get("text", "")
+        msg = data["message"]
+        chat_id = msg["chat"]["id"]
+        text = msg.get("text", "")
 
-        if message == "/start":
-            requests.post(
-                f"https://api.telegram.org/bot{TOKEN}/sendMessage",
-                json={
-                    "chat_id": chat_id,
-                    "text": "أهلاً بك! البوت يعمل بنجاح 🤖"
-                }
-            )
+        if text == "/start":
+            send_menu(chat_id)
+        else:
+            requests.post(API + "sendMessage", json={
+                "chat_id": chat_id,
+                "text": "تم استلام طلبك: " + text +
+                "\nهذه وظيفة واجهة التحكم فقط، ولم يُنفذ الأمر داخل اللعبة بعد."
+            })
 
     return "OK"
 
 if __name__ == "__main__":
-    requests.post(
-        f"https://api.telegram.org/bot{TOKEN}/setWebhook",
-        json={"url": URL + "/webhook"}
+    app.run(
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 10000))
     )
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
