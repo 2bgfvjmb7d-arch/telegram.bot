@@ -50,7 +50,23 @@ def webhook():
         else:
             requests.post(API + "sendMessage", json={
                 "chat_id": chat_id,
-                "text": "تم استلام طلبك: " + text +
+                "text": elif text == "🏰 معلومات الحساب":
+    reply = (
+        "🏰 معلومات الحساب\n"
+        "🆔 ID: 563037120\n"
+        "🌍 السيرفر: 7\n"
+        "⚡ القوة: غير متاحة حالياً\n"
+        "🏰 مستوى القلعة: غير متاح حالياً"
+    )
+    requests.post(API + "sendMessage", json={
+        "chat_id": chat_id,
+        "text": reply
+    })
+else:
+    requests.post(API + "sendMessage", json={
+        "chat_id": chat_id,
+        "text": "هذا الخيار لم تتم برمجته بعد."
+    })  + text +
                 "\nهذه وظيفة واجهة التحكم فقط، ولم يُنفذ الأمر داخل اللعبة بعد."
             })
 
