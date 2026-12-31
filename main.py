@@ -38,6 +38,22 @@ def webhook():
         text = msg.get("text", "")
 
         if text == "/start":elif text == "🏰 معلومات الحساب":
+
+
+            send_menu(chat_id)
+        elif text == "🏰 معلومات الحساب":
+            reply = (
+                "🏰 معلومات الحساب\n"
+                "🆔 ID: 563037120\n"
+                "🌍 السيرفر: 7\n"
+                "⚡ القوة: غير متاحة حالياً\n"
+                "🏰 مستوى القلعة: غير متاح حالياً"
+            )
+            requests.post(API + "sendMessage", json={
+                "chat_id": chat_id,
+                "text": reply
+            })
+            
     requests.post(API + "sendMessage", json={
         "chat_id": chat_id,
         "text": "🏰 معلومات الحساب\n"
