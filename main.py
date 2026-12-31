@@ -50,7 +50,7 @@ def webhook():
         else:
             requests.post(API + "sendMessage", json={
                 "chat_id": chat_id,
-                "text": elif text == "🏰 معلومات الحساب":
+                if text == "/start":
     reply = (
         "🏰 معلومات الحساب\n"
         "🆔 ID: 563037120\n"
