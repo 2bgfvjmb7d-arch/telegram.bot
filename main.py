@@ -47,7 +47,22 @@ def webhook():
             })
 
     return "OK"
+@app.route("/iphone", methods=["POST"])
+def iphone():
+    secret = os.environ.get("IPHONE_SECRET", "")
+    token = request.headers.get("X-Device-Token", "")
 
+    if not secret or token != secret:
+        return {"error": "Unauthorized"}, 401
+
+    data = request.get_json() or {}
+    command = data.get("command", "")
+
+    return {
+        "status": "received",
+        "command": command
+    }
+    }
 if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
