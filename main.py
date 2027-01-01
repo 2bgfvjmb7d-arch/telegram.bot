@@ -10,14 +10,9 @@ app = Flask(__name__)
 
 
 def send_message(chat_id, text, keyboard=None):
-    data = {
-        "chat_id": chat_id,
-        "text": text
-    }
-
+    data = {"chat_id": chat_id, "text": text}
     if keyboard:
         data["reply_markup"] = keyboard
-
     requests.post(API + "sendMessage", json=data, timeout=20)
 
 
@@ -31,12 +26,19 @@ def send_menu(chat_id):
         ],
         "resize_keyboard": True
     }
+    send_message(chat_id, "🤖 مرحباً بك في بوت الفاتحون\nاختر العملية:", keyboard)
 
-    send_message(
-        chat_id,
-        "🤖 مرحباً بك في بوت الفاتحون\nاختر العملية:",
-        keyboard
-    )
+
+def army_menu(chat_id):
+    keyboard = {
+        "keyboard": [
+            ["📊 معلومات الجيش", "🪖 تدريب الجيش"],
+            ["⬆️ تطوير الجنود", "🚩 إرسال القوات"],
+            ["🦸 الأبطال", "🔙 القائمة الرئيسية"]
+        ],
+        "resize_keyboard": True
+    }
+    send_message(chat_id, "⚔️ إدارة الجيش\nاختر العملية:", keyboard)
 
 
 @app.route("/")
@@ -58,22 +60,32 @@ def webhook():
     if text == "/start":
         send_menu(chat_id)
 
+    elif text == "⚔️ الجيش":
+        army_menu(chat_id)
+
+    elif text == "📊 معلومات الجيش":
+        send_message(chat_id, "📊 معلومات الجيش\n\nبيانات القوة والجنود تحتاج إلى ربط اللعبة.")
+
+    elif text == "🪖 تدريب الجيش":
+        send_message(chat_id, "🪖 تدريب الجنود\n\nالتدريب الفعلي يحتاج إلى ربط مصرح به مع اللعبة.")
+
+    elif text == "⬆️ تطوير الجنود":
+        send_message(chat_id, "⬆️ تطوير الجنود\n\nهذه الوظيفة بانتظار الربط مع اللعبة.")
+
+    elif text == "🚩 إرسال القوات":
+        send_message(chat_id, "🚩 إرسال القوات\n\nهذه الوظيفة بانتظار الربط مع اللعبة.")
+
+    elif text == "🦸 الأبطال":
+        send_message(chat_id, "🦸 إدارة الأبطال\n\nبيانات الأبطال تحتاج إلى ربط اللعبة.")
+
+    elif text == "🔙 القائمة الرئيسية":
+        send_menu(chat_id)
+
     elif text == "🏰 معلومات الحساب":
-        reply = (
-            "🏰 معلومات الحساب\n"
-            "🆔 ID: 563037120\n"
-            "🌍 السيرفر: 7\n"
-            "⚡ القوة: غير متاحة حالياً\n"
-            "🏰 مستوى القلعة: غير متاح حالياً"
-        )
-        send_message(chat_id, reply)
+        send_message(chat_id, "🏰 معلومات الحساب\n🆔 ID: 563037120\n🌍 السيرفر: 7")
 
     else:
-        send_message(
-            chat_id,
-            "هذه وظيفة واجهة التحكم فقط.\n"
-            "لم يتم تنفيذ هذه العملية داخل اللعبة بعد."
-        )
+        send_message(chat_id, "هذه الوظيفة لم تتم برمجتها بعد.")
 
     return "OK"
 
@@ -87,16 +99,8 @@ def iphone():
         return {"error": "Unauthorized"}, 401
 
     data = request.get_json() or {}
-    command = data.get("command", "")
-
-    return {
-        "status": "received",
-        "command": command
-    }
+    return {"status": "received", "command": data.get("command", "")}
 
 
 if __name__ == "__main__":
-    app.run(
-        host="0.0.0.0",
-        port=int(os.environ.get("PORT", 10000))
-    )
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
