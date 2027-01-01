@@ -8,6 +8,8 @@ API = f"https://api.telegram.org/bot{TOKEN}/"
 
 app = Flask(__name__)
 
+training = {}
+
 
 def send_message(chat_id, text, keyboard=None):
     data = {"chat_id": chat_id, "text": text}
@@ -26,7 +28,7 @@ def send_menu(chat_id):
         ],
         "resize_keyboard": True
     }
-    send_message(chat_id, "🤖 مرحباً بك في بوت الفاتحون\nاختر العملية:", keyboard)
+    send_message(chat_id, "🤖 القائمة الرئيسية:", keyboard)
 
 
 def army_menu(chat_id):
@@ -38,7 +40,29 @@ def army_menu(chat_id):
         ],
         "resize_keyboard": True
     }
-    send_message(chat_id, "⚔️ إدارة الجيش\nاختر العملية:", keyboard)
+    send_message(chat_id, "⚔️ إدارة الجيش:", keyboard)
+
+
+def training_menu(chat_id):
+    keyboard = {
+        "keyboard": [
+            ["🛡️ المشاة", "🚙 المركبات"],
+            ["🔙 القائمة الرئيسية"]
+        ],
+        "resize_keyboard": True
+    }
+    send_message(chat_id, "🪖 اختر نوع الجنود للتدريب:", keyboard)
+
+
+def number_menu(chat_id):
+    keyboard = {
+        "keyboard": [
+            ["100", "500", "1000"],
+            ["🔙 تدريب الجنود"]
+        ],
+        "resize_keyboard": True
+    }
+    send_message(chat_id, "🔢 اختر عدد الجنود:", keyboard)
 
 
 @app.route("/")
@@ -60,32 +84,76 @@ def webhook():
     if text == "/start":
         send_menu(chat_id)
 
+    elif text in ["🪖 تدريب الجنود", "🪖 تدريب الجيش"]:
+        training[chat_id] = {}
+        training_menu(chat_id)
+
+    elif text in ["🛡️ المشاة", "🚙 المركبات"]:
+        training.setdefault(chat_id, {})
+        training[chat_id]["type"] = text
+        number_menu(chat_id)
+
+    elif text in ["100", "500", "1000"]:
+        if chat_id in training and "type" in training[chat_id]:
+            training[chat_id]["number"] = int(text)
+            keyboard = {
+                "keyboard": [
+                    ["✅ تأكيد الطلب"],
+                    ["🔙 تدريب الجنود"]
+                ],
+                "resize_keyboard": True
+            }
+            send_message(
+                chat_id,
+                "📋 مراجعة طلب التدريب\n"
+                f"نوع الجنود: {training[chat_id]['type']}\n"
+                f"العدد: {text}\n\n"
+                "هل تريد تأكيد الطلب؟",
+                keyboard
+            )
+        else:
+            training_menu(chat_id)
+
+    elif text == "✅ تأكيد الطلب":
+        if chat_id in training and "number" in training[chat_id]:
+            details = training.pop(chat_id)
+            send_message(
+                chat_id,
+                "✅ تم تسجيل طلب التدريب في البوت.\n"
+                f"النوع: {details['type']}\n"
+                f"العدد: {details['number']}\n\n"
+                "⚠️ لم يتم تنفيذ التدريب داخل اللعبة؛ "
+                "يلزم ربط تقني مصرح به مع اللعبة."
+            )
+        else:
+            training_menu(chat_id)
+
+    elif text == "🔙 تدريب الجنود":
+        training_menu(chat_id)
+
     elif text == "⚔️ الجيش":
         army_menu(chat_id)
 
     elif text == "📊 معلومات الجيش":
-        send_message(chat_id, "📊 معلومات الجيش\n\nبيانات القوة والجنود تحتاج إلى ربط اللعبة.")
-
-    elif text == "🪖 تدريب الجيش":
-        send_message(chat_id, "🪖 تدريب الجنود\n\nالتدريب الفعلي يحتاج إلى ربط مصرح به مع اللعبة.")
+        send_message(chat_id, "📊 معلومات الجيش\nبيانات الجيش تحتاج إلى ربط اللعبة.")
 
     elif text == "⬆️ تطوير الجنود":
-        send_message(chat_id, "⬆️ تطوير الجنود\n\nهذه الوظيفة بانتظار الربط مع اللعبة.")
+        send_message(chat_id, "⬆️ تطوير الجنود\nهذه الوظيفة بانتظار الربط.")
 
     elif text == "🚩 إرسال القوات":
-        send_message(chat_id, "🚩 إرسال القوات\n\nهذه الوظيفة بانتظار الربط مع اللعبة.")
+        send_message(chat_id, "🚩 إرسال القوات\nهذه الوظيفة بانتظار الربط.")
 
     elif text == "🦸 الأبطال":
-        send_message(chat_id, "🦸 إدارة الأبطال\n\nبيانات الأبطال تحتاج إلى ربط اللعبة.")
+        send_message(chat_id, "🦸 إدارة الأبطال\nهذه الوظيفة بانتظار الربط.")
+
+    elif text == "🏰 معلومات الحساب":
+        send_message(chat_id, "🏰 معلومات الحساب\n🌍 السيرفر: 7")
 
     elif text == "🔙 القائمة الرئيسية":
         send_menu(chat_id)
 
-    elif text == "🏰 معلومات الحساب":
-        send_message(chat_id, "🏰 معلومات الحساب\n🆔 ID: 563037120\n🌍 السيرفر: 7")
-
     else:
-        send_message(chat_id, "هذه الوظيفة لم تتم برمجتها بعد.")
+        send_message(chat_id, "اختر عملية من القائمة.")
 
     return "OK"
 
@@ -99,8 +167,14 @@ def iphone():
         return {"error": "Unauthorized"}, 401
 
     data = request.get_json() or {}
-    return {"status": "received", "command": data.get("command", "")}
+    return {
+        "status": "received",
+        "command": data.get("command", "")
+    }
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
+    app.run(
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 10000))
+    )
