@@ -9,6 +9,7 @@ API = f"https://api.telegram.org/bot{TOKEN}/"
 app = Flask(__name__)
 
 training = {}
+building = {}
 
 
 def send_message(chat_id, text, keyboard=None):
@@ -51,7 +52,7 @@ def training_menu(chat_id):
         ],
         "resize_keyboard": True
     }
-    send_message(chat_id, "🪖 اختر نوع الجنود للتدريب:", keyboard)
+    send_message(chat_id, "🪖 اختر نوع الجنود:", keyboard)
 
 
 def number_menu(chat_id):
@@ -63,6 +64,29 @@ def number_menu(chat_id):
         "resize_keyboard": True
     }
     send_message(chat_id, "🔢 اختر عدد الجنود:", keyboard)
+
+
+def building_menu(chat_id):
+    keyboard = {
+        "keyboard": [
+            ["🏰 القلعة", "🏥 المستشفى"],
+            ["🪖 الثكنات", "🏭 مصنع المركبات"],
+            ["🌾 مباني الموارد", "🔙 القائمة الرئيسية"]
+        ],
+        "resize_keyboard": True
+    }
+    send_message(chat_id, "🏗️ اختر المبنى الذي تريد تطويره:", keyboard)
+
+
+def building_level_menu(chat_id):
+    keyboard = {
+        "keyboard": [
+            ["⬆️ مستوى واحد", "⬆️ مستويان"],
+            ["⬆️ ثلاثة مستويات", "🔙 تطوير المباني"]
+        ],
+        "resize_keyboard": True
+    }
+    send_message(chat_id, "📈 اختر مقدار التطوير المطلوب:", keyboard)
 
 
 @app.route("/")
@@ -84,6 +108,9 @@ def webhook():
     if text == "/start":
         send_menu(chat_id)
 
+    elif text == "⚔️ الجيش":
+        army_menu(chat_id)
+
     elif text in ["🪖 تدريب الجنود", "🪖 تدريب الجيش"]:
         training[chat_id] = {}
         training_menu(chat_id)
@@ -97,18 +124,13 @@ def webhook():
         if chat_id in training and "type" in training[chat_id]:
             training[chat_id]["number"] = int(text)
             keyboard = {
-                "keyboard": [
-                    ["✅ تأكيد الطلب"],
-                    ["🔙 تدريب الجنود"]
-                ],
+                "keyboard": [["✅ تأكيد الطلب"], ["🔙 تدريب الجنود"]],
                 "resize_keyboard": True
             }
             send_message(
                 chat_id,
-                "📋 مراجعة طلب التدريب\n"
-                f"نوع الجنود: {training[chat_id]['type']}\n"
-                f"العدد: {text}\n\n"
-                "هل تريد تأكيد الطلب؟",
+                f"📋 طلب التدريب\nالنوع: {training[chat_id]['type']}\n"
+                f"العدد: {text}\n\nهل تؤكد الطلب؟",
                 keyboard
             )
         else:
@@ -119,20 +141,63 @@ def webhook():
             details = training.pop(chat_id)
             send_message(
                 chat_id,
-                "✅ تم تسجيل طلب التدريب في البوت.\n"
+                f"✅ تم تسجيل طلب التدريب\n"
                 f"النوع: {details['type']}\n"
-                f"العدد: {details['number']}\n\n"
-                "⚠️ لم يتم تنفيذ التدريب داخل اللعبة؛ "
-                "يلزم ربط تقني مصرح به مع اللعبة."
+                f"العدد: {details['number']}\n"
+                "⚠️ لم ينفذ التدريب داخل اللعبة."
             )
         else:
             training_menu(chat_id)
 
-    elif text == "🔙 تدريب الجنود":
-        training_menu(chat_id)
+    elif text == "🏗️ تطوير المباني":
+        building[chat_id] = {}
+        building_menu(chat_id)
 
-    elif text == "⚔️ الجيش":
-        army_menu(chat_id)
+    elif text in [
+        "🏰 القلعة", "🏥 المستشفى", "🪖 الثكنات",
+        "🏭 مصنع المركبات", "🌾 مباني الموارد"
+    ]:
+        building[chat_id] = {"name": text}
+        building_level_menu(chat_id)
+
+    elif text in [
+        "⬆️ مستوى واحد", "⬆️ مستويان", "⬆️ ثلاثة مستويات"
+    ]:
+        if chat_id in building and "name" in building[chat_id]:
+            building[chat_id]["level"] = text
+            keyboard = {
+                "keyboard": [
+                    ["✅ تأكيد التطوير"],
+                    ["🔙 تطوير المباني"]
+                ],
+                "resize_keyboard": True
+            }
+            send_message(
+                chat_id,
+                f"📋 طلب تطوير المبنى\n"
+                f"المبنى: {building[chat_id]['name']}\n"
+                f"التطوير: {text}\n\n"
+                "هل تريد تأكيد الطلب؟",
+                keyboard
+            )
+        else:
+            building_menu(chat_id)
+
+    elif text == "✅ تأكيد التطوير":
+        if chat_id in building and "level" in building[chat_id]:
+            details = building.pop(chat_id)
+            send_message(
+                chat_id,
+                f"✅ تم تسجيل طلب التطوير\n"
+                f"المبنى: {details['name']}\n"
+                f"المقدار: {details['level']}\n"
+                "⚠️ لم ينفذ التطوير داخل اللعبة."
+            )
+        else:
+            building_menu(chat_id)
+
+    elif text == "🔙 تطوير المباني":
+        building_menu(chat_id)
 
     elif text == "📊 معلومات الجيش":
         send_message(chat_id, "📊 معلومات الجيش\nبيانات الجيش تحتاج إلى ربط اللعبة.")
