@@ -1,3 +1,4 @@
+
 import os
 import requests
 from flask import Flask, request
@@ -6,6 +7,19 @@ TOKEN = os.environ["BOT_TOKEN"]
 API = f"https://api.telegram.org/bot{TOKEN}/"
 
 app = Flask(__name__)
+
+
+def send_message(chat_id, text, keyboard=None):
+    data = {
+        "chat_id": chat_id,
+        "text": text
+    }
+
+    if keyboard:
+        data["reply_markup"] = keyboard
+
+    requests.post(API + "sendMessage", json=data, timeout=20)
+
 
 def send_menu(chat_id):
     keyboard = {
@@ -18,75 +32,52 @@ def send_menu(chat_id):
         "resize_keyboard": True
     }
 
-    requests.post(API + "sendMessage", json={
-        "chat_id": chat_id,
-        "text": "🤖 مرحباً بك في بوت الفاتحون\nاختر العملية:",
-        "reply_markup": keyboard
-    })
+    send_message(
+        chat_id,
+        "🤖 مرحباً بك في بوت الفاتحون\nاختر العملية:",
+        keyboard
+    )
+
 
 @app.route("/")
 def home():
     return "Bot is running!"
 
+
 @app.route("/webhook", methods=["POST"])
 def webhook():
     data = request.get_json() or {}
 
-    if "message" in data:
-        msg = data["message"]
-        chat_id = msg["chat"]["id"]
-        text = msg.get("text", "")
+    if "message" not in data:
+        return "OK"
 
-        if text == "/start":elif text == "🏰 معلومات الحساب":
+    msg = data["message"]
+    chat_id = msg["chat"]["id"]
+    text = msg.get("text", "")
 
+    if text == "/start":
+        send_menu(chat_id)
 
-            send_menu(chat_id)
-        elif text == "🏰 معلومات الحساب":
-            reply = (
-                "🏰 معلومات الحساب\n"
-                "🆔 ID: 563037120\n"
-                "🌍 السيرفر: 7\n"
-                "⚡ القوة: غير متاحة حالياً\n"
-                "🏰 مستوى القلعة: غير متاح حالياً"
-            )
-            requests.post(API + "sendMessage", json={
-                "chat_id": chat_id,
-                "text": reply
-            })
-            
-    requests.post(API + "sendMessage", json={
-        "chat_id": chat_id,
-        "text": "🏰 معلومات الحساب\n"
-                "🆔 ID: 563037120\n"
-                "🌍 السيرفر: 7\n"
-                "⚡ القوة: غير متاحة حالياً\n"
-                "🏰 مستوى القلعة: غير متاح حالياً"
-    })
-            send_menu(chat_id)
-        else:
-            requests.post(API + "sendMessage", json={
-                "chat_id": chat_id,
-                if text == "/start":
-    reply = (
-        "🏰 معلومات الحساب\n"
-        "🆔 ID: 563037120\n"
-        "🌍 السيرفر: 7\n"
-        "⚡ القوة: غير متاحة حالياً\n"
-        "🏰 مستوى القلعة: غير متاح حالياً"
-    )
-    requests.post(API + "sendMessage", json={
-        "chat_id": chat_id,
-        "text": reply
-    })
-else:
-    requests.post(API + "sendMessage", json={
-        "chat_id": chat_id,
-        "text": "هذا الخيار لم تتم برمجته بعد."
-    })  + text +
-                "\nهذه وظيفة واجهة التحكم فقط، ولم يُنفذ الأمر داخل اللعبة بعد."
-            })
+    elif text == "🏰 معلومات الحساب":
+        reply = (
+            "🏰 معلومات الحساب\n"
+            "🆔 ID: 563037120\n"
+            "🌍 السيرفر: 7\n"
+            "⚡ القوة: غير متاحة حالياً\n"
+            "🏰 مستوى القلعة: غير متاح حالياً"
+        )
+        send_message(chat_id, reply)
+
+    else:
+        send_message(
+            chat_id,
+            "هذه وظيفة واجهة التحكم فقط.\n"
+            "لم يتم تنفيذ هذه العملية داخل اللعبة بعد."
+        )
 
     return "OK"
+
+
 @app.route("/iphone", methods=["POST"])
 def iphone():
     secret = os.environ.get("IPHONE_SECRET", "")
@@ -102,7 +93,8 @@ def iphone():
         "status": "received",
         "command": command
     }
-    
+
+
 if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
