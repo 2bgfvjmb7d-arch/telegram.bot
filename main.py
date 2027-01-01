@@ -10,6 +10,7 @@ app = Flask(__name__)
 
 training = {}
 building = {}
+resources = {}
 
 
 def send_message(chat_id, text, keyboard=None):
@@ -29,7 +30,7 @@ def send_menu(chat_id):
         ],
         "resize_keyboard": True
     }
-    send_message(chat_id, "🤖 القائمة الرئيسية:", keyboard)
+    send_message(chat_id, "🤖 Moataz Empire Bot\nاختر العملية:", keyboard)
 
 
 def army_menu(chat_id):
@@ -75,23 +76,36 @@ def building_menu(chat_id):
         ],
         "resize_keyboard": True
     }
-    send_message(chat_id, "🏗️ اختر المبنى الذي تريد تطويره:", keyboard)
+    send_message(chat_id, "🏗️ اختر المبنى:", keyboard)
 
 
-def building_level_menu(chat_id):
+def resource_menu(chat_id):
     keyboard = {
         "keyboard": [
-            ["⬆️ مستوى واحد", "⬆️ مستويان"],
-            ["⬆️ ثلاثة مستويات", "🔙 تطوير المباني"]
+            ["🌾 الطعام", "🪵 الخشب"],
+            ["🪨 الحجر", "🪙 الذهب"],
+            ["🔙 القائمة الرئيسية"]
         ],
         "resize_keyboard": True
     }
-    send_message(chat_id, "📈 اختر مقدار التطوير المطلوب:", keyboard)
+    send_message(chat_id, "🪙 اختر المورد:", keyboard)
+
+
+def resource_amount_menu(chat_id):
+    keyboard = {
+        "keyboard": [
+            ["1000", "5000", "10000"],
+            ["50000", "100000"],
+            ["🔙 جمع الموارد"]
+        ],
+        "resize_keyboard": True
+    }
+    send_message(chat_id, "🔢 اختر الكمية المطلوبة:", keyboard)
 
 
 @app.route("/")
 def home():
-    return "Bot is running!"
+    return "Moataz Empire Bot is running!"
 
 
 @app.route("/webhook", methods=["POST"])
@@ -123,20 +137,27 @@ def webhook():
     elif text in ["100", "500", "1000"]:
         if chat_id in training and "type" in training[chat_id]:
             training[chat_id]["number"] = int(text)
-            keyboard = {
-                "keyboard": [["✅ تأكيد الطلب"], ["🔙 تدريب الجنود"]],
-                "resize_keyboard": True
-            }
             send_message(
                 chat_id,
                 f"📋 طلب التدريب\nالنوع: {training[chat_id]['type']}\n"
-                f"العدد: {text}\n\nهل تؤكد الطلب؟",
-                keyboard
+                f"العدد: {text}\n\nاختر تأكيد الطلب:",
+                {"keyboard": [["✅ تأكيد التدريب"],
+                              ["🔙 تدريب الجنود"]],
+                 "resize_keyboard": True}
             )
-        else:
-            training_menu(chat_id)
+        elif chat_id in resources and "type" in resources[chat_id]:
+            resources[chat_id]["amount"] = int(text)
+            send_message(
+                chat_id,
+                f"📋 طلب جمع الموارد\n"
+                f"المورد: {resources[chat_id]['type']}\n"
+                f"الكمية: {text}\n\nهل تؤكد الطلب؟",
+                {"keyboard": [["✅ تأكيد جمع الموارد"],
+                              ["🔙 جمع الموارد"]],
+                 "resize_keyboard": True}
+            )
 
-    elif text == "✅ تأكيد الطلب":
+    elif text == "✅ تأكيد التدريب":
         if chat_id in training and "number" in training[chat_id]:
             details = training.pop(chat_id)
             send_message(
@@ -146,8 +167,6 @@ def webhook():
                 f"العدد: {details['number']}\n"
                 "⚠️ لم ينفذ التدريب داخل اللعبة."
             )
-        else:
-            training_menu(chat_id)
 
     elif text == "🏗️ تطوير المباني":
         building[chat_id] = {}
@@ -158,30 +177,28 @@ def webhook():
         "🏭 مصنع المركبات", "🌾 مباني الموارد"
     ]:
         building[chat_id] = {"name": text}
-        building_level_menu(chat_id)
+        send_message(
+            chat_id,
+            "📈 اختر مقدار التطوير:",
+            {"keyboard": [
+                ["⬆️ مستوى واحد", "⬆️ مستويان"],
+                ["⬆️ ثلاثة مستويات", "🔙 تطوير المباني"]
+            ], "resize_keyboard": True}
+        )
 
     elif text in [
         "⬆️ مستوى واحد", "⬆️ مستويان", "⬆️ ثلاثة مستويات"
     ]:
         if chat_id in building and "name" in building[chat_id]:
             building[chat_id]["level"] = text
-            keyboard = {
-                "keyboard": [
-                    ["✅ تأكيد التطوير"],
-                    ["🔙 تطوير المباني"]
-                ],
-                "resize_keyboard": True
-            }
             send_message(
                 chat_id,
-                f"📋 طلب تطوير المبنى\n"
-                f"المبنى: {building[chat_id]['name']}\n"
-                f"التطوير: {text}\n\n"
-                "هل تريد تأكيد الطلب؟",
-                keyboard
+                f"📋 المبنى: {building[chat_id]['name']}\n"
+                f"التطوير: {text}\n\nهل تؤكد الطلب؟",
+                {"keyboard": [["✅ تأكيد التطوير"],
+                              ["🔙 تطوير المباني"]],
+                 "resize_keyboard": True}
             )
-        else:
-            building_menu(chat_id)
 
     elif text == "✅ تأكيد التطوير":
         if chat_id in building and "level" in building[chat_id]:
@@ -191,31 +208,77 @@ def webhook():
                 f"✅ تم تسجيل طلب التطوير\n"
                 f"المبنى: {details['name']}\n"
                 f"المقدار: {details['level']}\n"
-                "⚠️ لم ينفذ التطوير داخل اللعبة."
+                "⚠️ لم ينفذ داخل اللعبة."
             )
-        else:
-            building_menu(chat_id)
+
+    elif text == "🪙 جمع الموارد":
+        resources[chat_id] = {}
+        resource_menu(chat_id)
+
+    elif text in ["🌾 الطعام", "🪵 الخشب", "🪨 الحجر", "🪙 الذهب"]:
+        resources[chat_id] = {"type": text}
+        resource_amount_menu(chat_id)
+
+    elif text in ["5000", "10000", "50000", "100000"]:
+        if chat_id in resources and "type" in resources[chat_id]:
+            resources[chat_id]["amount"] = int(text)
+            send_message(
+                chat_id,
+                f"📋 المورد: {resources[chat_id]['type']}\n"
+                f"الكمية: {text}\n\nهل تؤكد الطلب؟",
+                {"keyboard": [["✅ تأكيد جمع الموارد"],
+                              ["🔙 جمع الموارد"]],
+                 "resize_keyboard": True}
+            )
+
+    elif text == "✅ تأكيد جمع الموارد":
+        if chat_id in resources and "amount" in resources[chat_id]:
+            details = resources.pop(chat_id)
+            send_message(
+                chat_id,
+                f"✅ تم تسجيل طلب جمع الموارد\n"
+                f"المورد: {details['type']}\n"
+                f"الكمية: {details['amount']}\n"
+                "⚠️ لم ينفذ الجمع داخل اللعبة."
+            )
+
+    elif text == "⚔️ الجيش":
+        army_menu(chat_id)
+
+    elif text == "📊 معلومات الجيش":
+        send_message(chat_id, "📊 بيانات الجيش تحتاج إلى ربط اللعبة.")
+
+    elif text == "⬆️ تطوير الجنود":
+        send_message(chat_id, "⬆️ تطوير الجنود بانتظار الربط.")
+
+    elif text == "🚩 إرسال القوات":
+        send_message(chat_id, "🚩 إرسال القوات بانتظار الربط.")
+
+    elif text == "🦸 الأبطال":
+        send_message(chat_id, "🦸 إدارة الأبطال بانتظار الربط.")
+
+    elif text == "🏰 معلومات الحساب":
+        send_message(
+            chat_id,
+            "🏰 معلومات الحساب\n"
+            "🌍 السيرفر: 7\n"
+            "⚡ القوة: غير متاحة حالياً"
+        )
+
+    elif text == "🔙 تدريب الجنود":
+        training_menu(chat_id)
+
+    elif text == "🔙 جمع الموارد":
+        resource_menu(chat_id)
 
     elif text == "🔙 تطوير المباني":
         building_menu(chat_id)
 
-    elif text == "📊 معلومات الجيش":
-        send_message(chat_id, "📊 معلومات الجيش\nبيانات الجيش تحتاج إلى ربط اللعبة.")
-
-    elif text == "⬆️ تطوير الجنود":
-        send_message(chat_id, "⬆️ تطوير الجنود\nهذه الوظيفة بانتظار الربط.")
-
-    elif text == "🚩 إرسال القوات":
-        send_message(chat_id, "🚩 إرسال القوات\nهذه الوظيفة بانتظار الربط.")
-
-    elif text == "🦸 الأبطال":
-        send_message(chat_id, "🦸 إدارة الأبطال\nهذه الوظيفة بانتظار الربط.")
-
-    elif text == "🏰 معلومات الحساب":
-        send_message(chat_id, "🏰 معلومات الحساب\n🌍 السيرفر: 7")
-
     elif text == "🔙 القائمة الرئيسية":
         send_menu(chat_id)
+
+    elif text in ["🤝 التبرع للحلف", "🎁 المكافآت", "📋 المهام اليومية"]:
+        send_message(chat_id, "هذه الوظيفة بانتظار البرمجة والربط.")
 
     else:
         send_message(chat_id, "اختر عملية من القائمة.")
